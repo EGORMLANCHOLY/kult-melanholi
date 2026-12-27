@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Культ меланхолии</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prata&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07070d;
+    --ink:#d9d2c2;
+    --muted:#8f887a;
+    --gold:#d4a24e;
+    --gold-soft:rgba(212,162,78,0.22);
+    --serif:"Prata","PT Serif",Georgia,serif;
+    --sans:"Inter","PT Sans",Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;
+    font-size:17px;line-height:1.8;overflow-x:hidden}
+  ::selection{background:var(--gold-soft);color:#fff}
+
+  /* ---------- стеклянная шапка-капсула ---------- */
+  header{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:60;
+    display:flex;align-items:center;gap:26px;padding:10px 26px;border-radius:999px;
+    background:rgba(22,22,32,0.32);
+    -webkit-backdrop-filter:blur(24px) saturate(170%);
+    backdrop-filter:blur(24px) saturate(170%);
+    border:1px solid rgba(255,255,255,0.10);
+    box-shadow:0 10px 34px rgba(0,0,0,0.5);
+    max-width:calc(100vw - 24px)}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    header{background:rgba(9,9,15,0.88)}
+  }
+  header .logo{font-family:var(--serif);font-size:15px;letter-spacing:0.12em;color:#efe7d2;white-space:nowrap}
+  header nav{display:flex;gap:20px}
+  header nav a{color:var(--muted);text-decoration:none;font-size:13px;letter-spacing:0.08em;
+    text-transform:lowercase;transition:color .35s}
+  header nav a:hover{color:var(--gold)}
+  @media (max-width:680px){header nav{display:none}}
+
+  /* ---------- первый экран ---------- */
+  .hero{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden}
+  #saturn{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+  #saturn.grabbing{cursor:grabbing}
+  .hero-text{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+    align-items:center;text-align:center;pointer-events:none;padding:0 20px}
+  .hero-text h1{font-family:var(--serif);font-weight:400;color:#ece2c8;
+    font-size:clamp(2.3rem,7vw,4.6rem);letter-spacing:0.06em;line-height:1.15;
+    text-shadow:0 2px 30px rgba(0,0,0,0.8)}
+  .hero-text p{margin-top:18px;color:var(--muted);font-size:clamp(0.95rem,2vw,1.15rem);
+    letter-spacing:0.14em;text-transform:lowercase}
+  .hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);
+    color:#6d6759;font-size:12.5px;letter-spacing:0.1em;pointer-events:none;white-space:nowrap}
+  .scene-controls{position:absolute;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:5}
+  .scene-controls button{width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,0.12);
+    background:rgba(22,22,32,0.4);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:border-color .3s,color .3s}
+  .scene-controls button:hover{border-color:var(--gold);color:var(--gold)}
+  .scene-controls button:focus-visible,#musicBtn:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+  /* ---------- кнопка музыки ---------- */
+  #musicBtn{position:fixed;bottom:20px;left:20px;z-index:60;display:flex;align-items:center;gap:9px;
+    padding:10px 18px 10px 15px;border-radius:999px;cursor:pointer;
+    background:rgba(22,22,32,0.38);border:1px solid rgba(255,255,255,0.10);
+    color:var(--muted);font-family:var(--sans);font-size:12.5px;letter-spacing:0.1em;
+    -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+    box-shadow:0 8px 26px rgba(0,0,0,0.45);transition:border-color .35s,color .35s,transform .2s}
+  #musicBtn:hover{border-color:var(--gold);color:var(--gold)}
+  #musicBtn.on{border-color:var(--gold);color:var(--gold)}
+  #musicBtn:active{transform:scale(0.96)}
+  #musicBtn svg{flex:none}
+
+  /* ---------- запасной Сатурн (если WebGL не завёлся) ---------- */
+  .sat2d{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+  .sat2d.show{display:grid}
+  .sat2d .p{position:absolute;width:min(30vw,240px);height:min(30vw,240px);border-radius:50%;
+    background:
+      repeating-linear-gradient(180deg,
+        #cbb27f 0 6px, #b39a68 6px 11px, #d9c391 11px 17px, #a98f5e 17px 23px);
+    box-shadow:inset -34px -20px 60px rgba(0,0,0,0.75), inset 18px 12px 44px rgba(255,220,150,0.14)}
+  .sat2d .r{position:absolute;width:min(58vw,470px);height:min(15vw,120px);border-radius:50%;
+    border:10px solid rgba(214,180,120,0.34);
+    border-top-color:rgba(232,200,140,0.55);
+    transform:rotate(-16deg)}
+  .sat2d .m{position:absolute;width:9px;height:9px;border-radius:50%;background:#cfc4a6;
+    box-shadow:0 0 10px rgba(230,210,160,0.7)}
+  .sat2d .m1{animation:orb1 14s linear infinite}
+  .sat2d .m2{animation:orb2 21s linear infinite}
+  @keyframes orb1{from{transform:translate(160px,-70px)}to{transform:translate(-160px,70px)}}
+  @keyframes orb2{from{transform:translate(-190px,60px)}to{transform:translate(190px,-60px)}}
+  @media (prefers-reduced-motion:reduce){.sat2d .m1,.sat2d .m2{animation:none}}
+
+  /* ---------- разделы ---------- */
+  main{position:relative;z-index:2}
+  section{max-width:720px;margin:0 auto;padding:130px 26px}
+  section h2{font-family:var(--serif);font-weight:400;color:var(--gold);
+    font-size:clamp(1.6rem,3.4vw,2.3rem);letter-spacing:0.05em;margin-bottom:34px;line-height:1.3}
+  section p{margin-bottom:22px;color:var(--ink)}
+  section p em{color:#efe6cd;font-style:italic}
+  blockquote{border-left:2px solid var(--gold);padding:6px 0 6px 24px;margin:34px 0;
+    color:#e7ddc4;font-family:var(--serif);font-size:1.12rem;line-height:1.75}
+  blockquote cite{display:block;margin-top:12px;font-family:var(--sans);font-style:normal;
+    font-size:13px;letter-spacing:0.12em;color:var(--muted)}
+  .rules{list-style:none;counter-reset:r;margin-top:10px}
+  .rules li{counter-increment:r;position:relative;padding:18px 0 18px 62px;
+    border-bottom:1px solid rgba(212,162,78,0.14);font-size:1.05rem;line-height:1.7}
+  .rules li::before{content:counter(r,decimal-leading-zero);position:absolute;left:0;top:20px;
+    font-family:var(--serif);color:var(--gold);font-size:1.05rem}
+  .rules li:last-child{border-bottom:none}
+
+  /* ---------- финал ---------- */
+  .final{text-align:center;padding-bottom:110px}
+  .final .sub{color:var(--muted);font-size:13px;letter-spacing:0.22em;text-transform:lowercase;margin-bottom:14px}
+  .tg-btn{display:inline-flex;align-items:center;gap:12px;margin-top:26px;
+    padding:18px 42px;border-radius:999px;text-decoration:none;
+    font-family:var(--serif);font-size:1.06rem;letter-spacing:0.1em;color:#14110a;
+    background:linear-gradient(160deg,#e8c37c,#c8913d);
+    box-shadow:0 10px 34px rgba(200,145,61,0.28);transition:box-shadow .35s,transform .2s}
+  .tg-btn:hover{box-shadow:0 14px 44px rgba(200,145,61,0.45);transform:translateY(-2px)}
+  .credit{margin-top:30px;color:var(--muted);font-size:13.5px;letter-spacing:0.06em}
+
+  footer{border-top:1px solid rgba(212,162,78,0.12);padding:44px 26px 54px;text-align:center;
+    color:#6d6759;font-size:12.5px;letter-spacing:0.14em}
+  footer .credit{margin-top:10px;color:#6d6759;font-size:12.5px}
+
+  /* ---------- плавное появление (только когда скрипт жив) ---------- */
+  .js .reveal{opacity:0;transform:translateY(34px);
+    transition:opacity .9s cubic-bezier(.22,.61,.24,1),transform .9s cubic-bezier(.22,.61,.24,1)}
+  .js .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    .js .reveal{opacity:1;transform:none;transition:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Культ меланхолии</div>
+  <nav>
+    <a href="#vera">вера</a>
+    <a href="#nigilizm">нигилизм</a>
+    <a href="#nitsshe">ницше</a>
+    <a href="#smysl">смысл</a>
+    <a href="#zapovedi">заповеди</a>
+  </nav>
+</header>
+
+<section class="hero" id="hero">
+  <canvas id="saturn"></canvas>
+  <div class="sat2d" id="sat2d" aria-hidden="true">
+    <i class="p"></i><i class="r"></i><i class="m m1"></i><i class="m m2"></i>
+  </div>
+  <div class="hero-text">
+    <h1>Культ меланхолии</h1>
+    <p>тишина — это не пустота. это присутствие</p>
+  </div>
+  <div class="hint" id="hint">потяните Сатурн — он вращается · ctrl + колесо — ближе</div>
+  <div class="scene-controls">
+    <button id="zoomIn" aria-label="Приблизить">+</button>
+    <button id="zoomOut" aria-label="Отдалить">−</button>
+  </div>
+</section>
+
+<button id="musicBtn" aria-label="Включить или выключить музыку">
+  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+  <span>музыка</span>
+</button>
+
+<main>
+  <section class="reveal" id="vera">
+    <h2>Вера без храма</h2>
+    <p>У этого культа нет ни церкви, ни алтаря, ни иконы. Его храм — ночь за окном и те две минуты, когда на тебя никто не смотрит. Его литургия — прогулка без цели и музыка без слов.</p>
+    <p>Меланхолия здесь — не диагноз и не мода. Это способ смотреть на мир честно: <em>не подкрашивая и не отворачиваясь</em>. Тому, кто научился выдерживать собственную тьму, уже не нужен чужой свет, чтобы не заблудиться.</p>
+  </section>
+
+  <section class="reveal" id="nigilizm">
+    <h2>Нигилизм: две двери</h2>
+    <p>Когда старые смыслы падают, остаются две двери. Первая — апатия: если всё ничтожно, то и делать нечего. Вторая — свобода: если всё ничтожно, то <em>всё впервые</em>.</p>
+    <p>Нигилизм — не конец пути, а прихожая. Из неё можно выйти в любую сторону. Вопрос только в том, какую дверь ты откроешь — и откроешь ли вообще.</p>
+  </section>
+
+  <section class="reveal" id="nitsshe">
+    <h2>Ницше и те, кто смотрел вниз</h2>
+    <blockquote>«Бог мёртв. Бог остаётся мёртвым. И это мы его убили».<cite>Фридрих Ницше — «Весёлая наука»</cite></blockquote>
+    <p>Ницше не праздновал смерть богов — он считал вслух. За «бездной, которая смотрит в тебя» стоит не мода на тьму, а требование: вглядись, кто ты, когда готовые ответы кончились.</p>
+    <p>«Тот, у кого есть зачем жить, вынесет почти любое как» — и это, пожалуй, лучшее, что культ меланхолии может тебе дать: не утешение, а опору.</p>
+  </section>
+
+  <section class="reveal" id="smysl">
+    <h2>Смысл не находят — его делают</h2>
+    <p>Смысл не лежит на дне, как монета. Его не находят — его делают, как гончар делает горшок: из глины каждого дня, из привычек, из обещаний, данных самому себе.</p>
+    <p>Начни с малого: с одной вещи, которую ты сделаешь сегодня не потому, что надо, а потому что <em>выбрал</em>. Гора смысла строится точно так же.</p>
+  </section>
+
+  <section class="reveal" id="zapovedi">
+    <h2>Пять заповедей культа</h2>
+    <ol class="rules">
+      <li>Вглядывайся в тьму, не отворачивайся.</li>
+      <li>Не проси утешения — проси правды.</li>
+      <li>Смысл делают, а не находят.</li>
+      <li>Улыбайся бездне — она старше тебя.</li>
+      <li>Иди туда, где страшно: там твой единственный выход.</li>
+    </ol>
+  </section>
+
+  <section class="reveal final" id="final">
+    <h2>Те, кто смотрит в ту же тьму</h2>
+    <p class="sub">канал культа</p>
+    <p>Там, где нигилизм заканчивается и начинается ты.</p>
+    <a class="tg-btn" href="https://tgai.link/melancholy1337haha" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.9 4.6c.2-.9-.7-1.6-1.5-1.3L2.7 9.9c-.9.3-.9 1.6.1 1.8l4.4 1.1 1.7 5.3c.3.8 1.3 1 1.9.4l2.5-2.5 4.6 3.4c.7.5 1.7.1 1.9-.7L21.9 4.6z"/></svg>
+      Войти в культ
+    </a>
+    <p class="credit">Сайт выполнил и владелец культа — Егорка Меланхолик</p>
+  </section>
+</main>
+
+<footer>
+  <p>Культ меланхолии · собрано в тишине · 2026</p>
+  <p class="credit">Сайт выполнил и владелец культа — Егорка Меланхолик</p>
+</footer>
+
+<script>
+(function(){
+'use strict';
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+/* ---------- плавное появление: работает при каждой прокрутке, в обе стороны ---------- */
+document.documentElement.classList.add('js');
+var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+if('IntersectionObserver' in window){
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); }
+      else{ en.target.classList.remove('in'); }
+    });
+  }, {threshold: 0.12, rootMargin: '0px 0px -40px 0px'});
+  revealEls.forEach(function(el){ io.observe(el); });
+}else{
+  revealEls.forEach(function(el){ el.classList.add('in'); });
+}
+
+/* ---------- музыка: тёмный эмбиент, рождается на первом касании ---------- */
+var actx = null, master = null, musicOn = false;
+var musicBtn = document.getElementById('musicBtn');
+var bellTimer = null;
+function startMusic(){
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC){ return false; }
+  actx = new AC();
+  if(actx.state === 'suspended' && actx.resume){ actx.resume(); }
+  master = actx.createGain();
+  master.gain.value = 0;
+  master.connect(actx.destination);
+  var filt = actx.createBiquadFilter();
+  filt.type = 'lowpass'; filt.frequency.value = 420; filt.Q.value = 0.7;
+  filt.connect(master);
+  var lfo = actx.createOscillator(); lfo.frequency.value = 0.05;
+  var lfoG = actx.createGain(); lfoG.gain.value = 170;
+  lfo.connect(lfoG); lfoG.connect(filt.frequency); lfo.start();
+  var freqs = [55, 82.41, 110.3, 164.8];
+  var amps  = [0.30, 0.20, 0.13, 0.06];
+  for(var i = 0; i < freqs.length; i++){
+    var o = actx.createOscillator();
+    o.type = 'sine'; o.frequency.value = freqs[i]; o.detune.value = (i % 2 ? 4 : -6);
+    var g = actx.createGain(); g.gain.value = amps[i];
+    o.connect(g); g.connect(filt); o.start();
+  }
+  var scale = [220, 246.94, 293.66, 329.63, 392.0, 440];
+  bellTimer = setInterval(function(){
+    if(!musicOn || !actx){ return; }
+    var f = scale[Math.floor(Math.random() * scale.length)] / (Math.random() < 0.5 ? 2 : 1);
+    var t0 = actx.currentTime + 0.05;
+    var bo = actx.createOscillator(); bo.type = 'sine'; bo.frequency.value = f;
+    var bg = actx.createGain();
+    bg.gain.setValueAtTime(0.0001, t0);
+    bg.gain.exponentialRampToValueAtTime(0.05, t0 + 0.02);
+    bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.5);
+    bo.connect(bg); bg.connect(master);
+    bo.start(t0); bo.stop(t0 + 3.6);
+  }, 4200);
+  return true;
+}
+function setMusic(on){
+  musicOn = on;
+  musicBtn.classList.toggle('on', on);
+  musicBtn.querySelector('span').textContent = on ? 'тишина' : 'музыка';
+  if(on){
+    if(!actx){ if(!startMusic()){ return; } }
+    if(actx.state === 'suspended' && actx.resume){ actx.resume(); }
+    master.gain.cancelScheduledValues(actx.currentTime);
+    master.gain.linearRampToValueAtTime(0.14, actx.currentTime + 2.5);
+  }else if(actx){
+    master.gain.cancelScheduledValues(actx.currentTime);
+    master.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 1.2);
+  }
+}
+musicBtn.addEventListener('click', function(){ setMusic(!musicOn); });
+var armed = false;
+function armMusic(e){
+  if(armed){ return; }
+  if(e && e.target && e.target.closest && e.target.closest('#musicBtn')){ return; }
+  armed = true;
+  setMusic(true);
+}
+window.addEventListener('pointerdown', armMusic);
+window.addEventListener('keydown', armMusic);
+
+/* ---------- Сатурн: WebGL-сцена целиком в одном шейдере ---------- */
+var hero = document.getElementById('hero');
+var canvas = document.getElementById('saturn');
+var sat2d = document.getElementById('sat2d');
+var hint = document.getElementById('hint');
+
+var rotY = 0, velY = 0, tilt = 0.50, zoom = 5.4;
+var dragging = false, lastX = 0, lastY = 0;
+var pinch = null;
+var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function down(x, y){ dragging = true; velY = 0; lastX = x; lastY = y; canvas.classList.add('grabbing'); }
+function move(x, y){
+  if(!dragging){ return; }
+  var dx = x - lastX, dy = y - lastY;
+  lastX = x; lastY = y;
+  rotY += dx * 0.006;
+  velY = dx * 0.006;
+  tilt = clamp(tilt + dy * 0.004, -0.9, 0.9);
+}
+function up(){ dragging = false; canvas.classList.remove('grabbing'); }
+
+if(window.PointerEvent){
+  canvas.addEventListener('pointerdown', function(e){
+    down(e.clientX, e.clientY);
+    if(canvas.setPointerCapture){ try{ canvas.setPointerCapture(e.pointerId); }catch(err){} }
+  });
+  canvas.addEventListener('pointermove', function(e){ if(dragging){ move(e.clientX, e.clientY); } });
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}else{
+  canvas.addEventListener('mousedown', function(e){ down(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', function(e){ if(dragging){ move(e.clientX, e.clientY); } });
+  window.addEventListener('mouseup', up);
+  canvas.addEventListener('touchstart', function(e){
+    if(e.touches.length === 1){ down(e.touches[0].clientX, e.touches[0].clientY); }
+  }, {passive: true});
+}
+
+canvas.addEventListener('touchmove', function(e){
+  if(e.touches.length === 2){
+    dragging = false;
+    var d = Math.sqrt(Math.pow(e.touches[0].clientX - e.touches[1].clientX, 2) +
+                      Math.pow(e.touches[0].clientY - e.touches[1].clientY, 2));
+    if(pinch){ zoom = clamp(zoom * pinch / d, 3.0, 8.0); }
+    pinch = d;
+    e.preventDefault();
+  }else if(e.touches.length === 1 && dragging){
+    move(e.touches[0].clientX, e.touches[0].clientY);
+    e.preventDefault();
+  }
+}, {passive: false});
+canvas.addEventListener('touchend', function(){ pinch = null; });
+
+hero.addEventListener('wheel', function(e){
+  if(e.ctrlKey || e.metaKey){
+    e.preventDefault();
+    zoom = clamp(zoom + e.deltaY * 0.004, 3.0, 8.0);
+  }
+}, {passive: false});
+document.getElementById('zoomIn').addEventListener('click', function(){ zoom = clamp(zoom - 0.45, 3.0, 8.0); });
+document.getElementById('zoomOut').addEventListener('click', function(){ zoom = clamp(zoom + 0.45, 3.0, 8.0); });
+
+var gl = null;
+try{
+  gl = canvas.getContext('webgl', {antialias: true, alpha: false}) ||
+       canvas.getContext('experimental-webgl', {antialias: true, alpha: false});
+}catch(e){ gl = null; }
+
+if(!gl){
+  sat2d.classList.add('show');
+  hint.textContent = 'потяните Сатурн — он вращается · кнопки — ближе';
+  var ringEl = sat2d.querySelector('.r');
+  function frame2d(){
+    if(!dragging){ rotY += (reduced ? 0 : 0.12) + velY; velY *= 0.97; }
+    if(ringEl){ ringEl.style.transform = 'rotate(-16deg) rotate(' + ((rotY * 57.2958) % 360).toFixed(1) + 'deg)'; }
+    sat2d.style.transform = 'scale(' + (5.4 / zoom).toFixed(3) + ')';
+    requestAnimationFrame(frame2d);
+  }
+  requestAnimationFrame(frame2d);
+}else{
+  var VSH = 'attribute vec2 aPos; varying vec2 vUv; void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }';
+  var FSH = [
+    'precision highp float;',
+    'varying vec2 vUv;',
+    'uniform vec2 u_res;',
+    'uniform float u_time;',
+    'uniform float u_rotY;',
+    'uniform float u_tilt;',
+    'uniform float u_zoom;',
+    'mat3 rotX(float a){float c=cos(a),s=sin(a);return mat3(1.0,0.0,0.0, 0.0,c,-s, 0.0,s,c);}',
+    'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+    'float vnoise(vec2 p){',
+    '  vec2 i=floor(p), f=fract(p);',
+    '  f=f*f*(3.0-2.0*f);',
+    '  float a=hash(i), b=hash(i+vec2(1.0,0.0)), c=hash(i+vec2(0.0,1.0)), d=hash(i+vec2(1.0,1.0));',
+    '  return mix(mix(a,b,f.x), mix(c,d,f.x), f.y);',
+    '}',
+    'vec3 planetColor(float lat, float lon){',
+    '  float wob = sin(lon*3.0 + lat*4.0)*0.12;',
+    '  float b1 = sin(lat*16.0 + wob*6.0)*0.5+0.5;',
+    '  float b2 = sin(lat*7.0 - lon*0.6)*0.5+0.5;',
+    '  float n = vnoise(vec2(lon*2.5, lat*7.0))*0.55 + vnoise(vec2(lon*7.0, lat*18.0))*0.25;',
+    '  float m = clamp(b1*0.8 + b2*0.35 + n*0.55, 0.0, 1.0);',
+    '  vec3 col = mix(vec3(0.44,0.33,0.22), vec3(0.90,0.78,0.56), m);',
+    '  col = mix(col, vec3(0.93,0.85,0.66), smoothstep(0.78,0.98,m)*0.45);',
+    '  col *= 1.0 - 0.35*smoothstep(0.9,1.35,abs(lat));',
+    '  float dl1 = atan(sin(lon-1.2), cos(lon-1.2));',
+    '  float d1 = sqrt((lat-0.30)*(lat-0.30) + dl1*dl1*0.28);',
+    '  col = mix(col, vec3(0.93,0.86,0.70), smoothstep(0.22,0.02,d1)*0.85);',
+    '  float dl2 = atan(sin(lon-3.6), cos(lon-3.6));',
+    '  float d2 = sqrt((lat+0.38)*(lat+0.38) + dl2*dl2*0.30);',
+    '  col = mix(col, vec3(0.40,0.30,0.22), smoothstep(0.18,0.02,d2)*0.8);',
+    '  return col;',
+    '}',
+    'void main(){',
+    '  vec2 uv = vUv - 0.5;',
+    '  uv.x *= u_res.x / u_res.y;',
+    '  vec2 spx = floor(vUv * vec2(480.0, 270.0));',
+    '  float stars = smoothstep(0.997, 1.0, hash(spx)) * 0.7;',
+    '  vec3 bg = vec3(0.012, 0.011, 0.022) + vec3(0.85,0.82,0.75) * stars;',
+    '  vec3 ro = vec3(0.0, 0.0, u_zoom);',
+    '  vec3 rd = normalize(vec3(uv * 0.85, -1.0));',
+    '  mat3 M = rotX(u_tilt);',
+    '  ro = M * ro;',
+    '  rd = M * rd;',
+    '  vec3 sun = normalize(vec3(-0.55, 0.30, 0.78));',
+    '  float tBest = 1e9;',
+    '  vec3 col = bg;',
+    '  float b = dot(ro, rd);',
+    '  float c = dot(ro, ro) - 1.0;',
+    '  float h = b*b - c;',
+    '  if(h > 0.0){',
+    '    float t0 = -b - sqrt(h);',
+    '    if(t0 > 0.0){',
+    '      vec3 p = ro + rd * t0;',
+    '      vec3 nrm = normalize(p);',
+    '      float lat = asin(clamp(nrm.y, -1.0, 1.0));',
+    '      float lon = atan(nrm.z, nrm.x) + u_rotY;',
+    '      vec3 pc = planetColor(lat, lon);',
+    '      float diff = clamp(dot(nrm, sun), 0.0, 1.0);',
+    '      float night = smoothstep(-0.12, 0.30, dot(nrm, sun));',
+    '      vec3 lit = pc * (0.10 + 1.05 * diff);',
+    '      lit *= mix(0.18, 1.0, night);',
+    '      float rim = pow(1.0 - clamp(dot(nrm, -rd), 0.0, 1.0), 3.0);',
+    '      lit += vec3(0.95,0.75,0.45) * rim * 0.35 * (0.3 + 0.7 * night);',
+    '      col = lit;',
+    '      tBest = t0;',
+    '    }',
+    '  }',
+    '  float a1 = u_time * 0.16;',
+    '  vec3 mc1 = vec3(cos(a1) * 2.75, 0.32 * sin(a1 * 1.2), sin(a1) * 2.75);',
+    '  vec3 oc1 = ro - mc1;',
+    '  float b1 = dot(oc1, rd);',
+    '  float c1 = dot(oc1, oc1) - 0.0625;',
+    '  float h1 = b1 * b1 - c1;',
+    '  if(h1 > 0.0){',
+    '    float tm = -b1 - sqrt(h1);',
+    '    if(tm > 0.0 && tm < tBest){',
+    '      vec3 p = ro + rd * tm;',
+    '      vec3 nn = normalize(p - mc1);',
+    '      float df = clamp(dot(nn, sun), 0.0, 1.0);',
+    '      col = vec3(0.72,0.68,0.62) * (0.15 + 0.95 * df);',
+    '      tBest = tm;',
+    '    }',
+    '  }',
+    '  float a2 = u_time * 0.11 + 2.4;',
+    '  vec3 mc2 = vec3(cos(a2) * 3.4, 0.5 * sin(a2 * 0.9 + 2.0), sin(a2) * 3.4);',
+    '  vec3 oc2 = ro - mc2;',
+    '  float b2 = dot(oc2, rd);',
+    '  float c2 = dot(oc2, oc2) - 0.030;',
+    '  float h2 = b2 * b2 - c2;',
+    '  if(h2 > 0.0){',
+    '    float tm2 = -b2 - sqrt(h2);',
+    '    if(tm2 > 0.0 && tm2 < tBest){',
+    '      vec3 p2 = ro + rd * tm2;',
+    '      vec3 nn2 = normalize(p2 - mc2);',
+    '      float df2 = clamp(dot(nn2, sun), 0.0, 1.0);',
+    '      col = vec3(0.78,0.72,0.60) * (0.15 + 0.95 * df2);',
+    '      tBest = tm2;',
+    '    }',
+    '  }',
+    '  if(abs(rd.y) > 1e-4){',
+    '    float tR = -ro.y / rd.y;',
+    '    if(tR > 0.0 && tR < tBest){',
+    '      vec3 p = ro + rd * tR;',
+    '      float r = length(p.xz);',
+    '      float inner = smoothstep(1.30, 1.55, r);',
+    '      float outer = 1.0 - smoothstep(2.55, 2.75, r);',
+    '      float a = inner * outer;',
+    '      float cass = smoothstep(1.92, 1.99, r) * (1.0 - smoothstep(2.05, 2.12, r));',
+    '      a *= 1.0 - 0.9 * cass;',
+    '      float fine = vnoise(vec2(r * 45.0, 0.0)) * 0.5 + vnoise(vec2(r * 130.0, 3.0)) * 0.3;',
+    '      a *= 0.72 + 0.5 * fine;',
+    '      if(a > 0.003){',
+    '        vec3 rc = mix(vec3(0.78,0.68,0.52), vec3(0.52,0.44,0.33), vnoise(vec2(r * 60.0, 1.0)));',
+    '        float sd = 1.0;',
+    '        float pl = dot(p, sun);',
+    '        if(pl < 0.0){',
+    '          float dist = length(p - sun * pl);',
+    '          sd = smoothstep(0.92, 1.06, dist);',
+    '        }',
+    '        vec3 ringLit = rc * (0.45 + 1.05 * sd);',
+    '        col = mix(col, ringLit, a * 0.92);',
+    '      }',
+    '    }',
+    '  }',
+    '  float dC = length(vUv - 0.5) * 2.0;',
+    '  float mask = 1.0 - smoothstep(0.62, 0.97, dC);',
+    '  col = mix(bg, col, mask);',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+
+  var webglOK = false;
+  try{
+    function makeShader(type, src){
+      var s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
+        var msg = gl.getShaderInfoLog(s);
+        gl.deleteShader(s);
+        throw new Error('shader: ' + msg);
+      }
+      return s;
+    }
+    var vs = makeShader(gl.VERTEX_SHADER, VSH);
+    var fs = makeShader(gl.FRAGMENT_SHADER, FSH);
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.bindAttribLocation(prog, 0, 'aPos');
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){
+      throw new Error('link: ' + gl.getProgramInfoLog(prog));
+    }
+    gl.useProgram(prog);
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    var uRes = gl.getUniformLocation(prog, 'u_res');
+    var uTime = gl.getUniformLocation(prog, 'u_time');
+    var uRotY = gl.getUniformLocation(prog, 'u_rotY');
+    var uTilt = gl.getUniformLocation(prog, 'u_tilt');
+    var uZoom = gl.getUniformLocation(prog, 'u_zoom');
+    function resize(){
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = hero.clientWidth, h = hero.clientHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    gl.clearColor(0.012, 0.011, 0.022, 1.0);
+    function frame(t){
+      if(!dragging){
+        rotY += (reduced ? 0 : 0.0016) + velY;
+        velY *= 0.97;
+      }
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uTime, t * 0.001);
+      gl.uniform1f(uRotY, rotY);
+      gl.uniform1f(uTilt, tilt);
+      gl.uniform1f(uZoom, zoom);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    webglOK = true;
+  }catch(e){
+    window.__glErr = String(e && e.message || e);
+    sat2d.classList.add('show');
+    hint.textContent = 'потяните Сатурн — он вращается · кнопки — ближе';
+  }
+}
+
+/* диагностика для автоматической проверки: ошибка сборки WebGL не должна молчать */
+if(window.__glErr){
+  throw new Error(window.__glErr);
+}
+})();
+</script>
+</body>
+</html>
